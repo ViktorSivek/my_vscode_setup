@@ -49,6 +49,13 @@ cd my_vscode_setup
 ./scripts/apply.sh             # apply it
 ```
 
+Useful flags: `--no-extensions` if you already have the Catppuccin extensions,
+and `--dir` to point at a VS Code profile folder explicitly.
+
+> **On WSL:** the script targets your *Windows* VS Code profile, because that's
+> what controls the interface. If it can't find one it says so rather than
+> silently writing to the Linux profile, which would appear to do nothing.
+
 On Windows:
 
 ```powershell

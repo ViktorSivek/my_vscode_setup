@@ -1,18 +1,20 @@
 #!/usr/bin/env bash
 # Apply the look to VS Code on macOS, Linux, or WSL.
 # Merges into your existing settings.json — your other settings are kept.
-# Usage:  ./scripts/apply.sh [--dry-run] [--dir /path/to/Code/User]
+# Usage:  ./scripts/apply.sh [--dry-run] [--no-extensions] [--dir DIR]
 
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DRY_RUN=0
+NO_EXT=0
 USER_DIR=""
 
 while [ $# -gt 0 ]; do
   case "$1" in
-    --dry-run) DRY_RUN=1; shift ;;
-    --dir)     USER_DIR="${2:-}"; shift 2 ;;
+    --dry-run)       DRY_RUN=1; shift ;;
+    --no-extensions) NO_EXT=1; shift ;;
+    --dir)           USER_DIR="${2:-}"; shift 2 ;;
     -h|--help) sed -n '2,5p' "$0"; exit 0 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
@@ -22,11 +24,30 @@ if [ -z "$USER_DIR" ]; then
   case "$(uname -s)" in
     Darwin) USER_DIR="$HOME/Library/Application Support/Code/User" ;;
     Linux)
-      # WSL: prefer the Windows profile, since the UI runs on the Windows side.
-      if grep -qi microsoft /proc/version 2>/dev/null && command -v cmd.exe >/dev/null 2>&1; then
-        WIN_USER="$(cmd.exe /c 'echo %USERNAME%' 2>/dev/null | tr -d '\r\n')"
-        CAND="/mnt/c/Users/$WIN_USER/AppData/Roaming/Code/User"
-        if [ -d "$CAND" ]; then USER_DIR="$CAND"; else USER_DIR="$HOME/.config/Code/User"; fi
+      if grep -qi microsoft /proc/version 2>/dev/null; then
+        # WSL: the interface runs on the Windows side, so that profile is the
+        # one that controls how VS Code looks. Ask cmd.exe for the username, but
+        # don't depend on it — it isn't always on PATH.
+        CAND=""
+        if command -v cmd.exe >/dev/null 2>&1; then
+          WIN_USER="$(cmd.exe /c 'echo %USERNAME%' 2>/dev/null | tr -d '\r\n')"
+          if [ -n "$WIN_USER" ] && [ -d "/mnt/c/Users/$WIN_USER/AppData/Roaming/Code/User" ]; then
+            CAND="/mnt/c/Users/$WIN_USER/AppData/Roaming/Code/User"
+          fi
+        fi
+        if [ -z "$CAND" ]; then
+          for d in /mnt/c/Users/*/AppData/Roaming/Code/User; do
+            [ -f "$d/settings.json" ] && CAND="$d" && break
+          done
+        fi
+        if [ -n "$CAND" ]; then
+          USER_DIR="$CAND"
+        else
+          USER_DIR="$HOME/.config/Code/User"
+          echo "Note: running under WSL but found no Windows VS Code profile." >&2
+          echo "      Falling back to the Linux one, which will NOT change how the" >&2
+          echo "      Windows interface looks. Use --dir if that isn't what you want." >&2
+        fi
       else
         USER_DIR="$HOME/.config/Code/User"
       fi
@@ -142,8 +163,11 @@ if [ "$DRY_RUN" = "1" ]; then
   exit 0
 fi
 
-echo "Installing the two theme extensions..."
-if command -v code >/dev/null 2>&1; then
+if [ "$NO_EXT" = "1" ]; then
+  echo "Skipping extension install (--no-extensions). Needed for the theme:"
+  sed 's/^/    /' "$REPO/extensions.txt"
+elif command -v code >/dev/null 2>&1; then
+  echo "Installing the two theme extensions..."
   while read -r ext; do
     [ -n "$ext" ] && code --install-extension "$ext" --force
   done < "$REPO/extensions.txt"

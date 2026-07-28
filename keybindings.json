@@ -1,0 +1,17 @@
+[
+  {
+    "key": "ctrl+n",
+    "mac": "cmd+n",
+    "command": "explorer.newFile"
+  },
+  {
+    "key": "ctrl+n",
+    "mac": "cmd+n",
+    "command": "-workbench.action.files.newUntitledFile"
+  },
+  {
+    "key": "ctrl+alt+n",
+    "mac": "cmd+alt+n",
+    "command": "explorer.newFolder"
+  }
+]

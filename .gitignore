@@ -1,0 +1,6 @@
+*.bak
+*.bak-*
+settings.json.bak-*
+.DS_Store
+Thumbs.db
+*.log

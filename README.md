@@ -7,7 +7,7 @@ Built on [Catppuccin Mocha](https://github.com/catppuccin/vscode) — this repo 
 the layer on top: 58 colour overrides that flatten every surface, plus the layout
 and polish settings that go with it.
 
-<!-- screenshot: add docs/screenshot.png and reference it here -->
+![The setup, showing this repo's own look.json](docs/screenshot.png)
 
 **No administrator rights needed.** Everything here is user-scope configuration
 and two marketplace extensions. Nothing patches VS Code itself.
